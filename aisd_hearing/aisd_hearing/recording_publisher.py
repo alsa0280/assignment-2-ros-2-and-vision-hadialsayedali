@@ -15,7 +15,7 @@ from rclpy.node import Node
 from std_msgs.msg import String
 
 
-THRESHOLD = 500
+THRESHOLD = 1500
 CHUNK_SIZE = 1024
 FORMAT = pyaudio.paInt16
 
@@ -37,7 +37,7 @@ class RecordingPublisher(Node):
         audio_path = get_package_share_directory('aisd_hearing')
         audio_path =  audio_path + "/recordings"
         device = find_device(sys.argv)
-        rate = 16000
+        rate = 48000
         while 1:
             current_time = str(self.get_clock().now().nanoseconds)
             audio_file = "{}/{}.wav".format(audio_path, current_time)
@@ -87,7 +87,7 @@ def record(rate, device):
     """
     p = pyaudio.PyAudio()
     stream = p.open(format=FORMAT, channels=1, rate=rate,
-        input=True, output=True, frames_per_buffer=CHUNK_SIZE,
+        input=True, output=False, frames_per_buffer=CHUNK_SIZE,
         input_device_index=device)
 
     num_silent = 0
