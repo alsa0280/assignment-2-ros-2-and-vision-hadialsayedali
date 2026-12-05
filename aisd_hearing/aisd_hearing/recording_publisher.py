@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-from ament_index_python.packages import get_package_share_directory 
+from ament_index_python.packages import get_package_share_directory
 from sys import byteorder
 import sys
 from array import array
@@ -14,51 +14,55 @@ import rclpy
 from rclpy.node import Node
 from std_msgs.msg import String
 
-
+# The threshold of volume level (below which is silence)
 THRESHOLD = 1500
+# How many audio samples the mic reads at once
 CHUNK_SIZE = 1024
 FORMAT = pyaudio.paInt16
 
+# The node that creates audio files from the mic and publishes their file path
 class RecordingPublisher(Node):
     def __init__(self):
+        # Name this node 'recording_publisher'
         super().__init__('recording_publisher')
+        # This node publishes String messages to the 'recording' topic, queuing 10 messages at a time
         self.publisher_ = self.create_publisher(String, 'recording', 10)
+        # Whether or not the node is currently listening on the mic
         self.listening = False
-        self.create_timer(1,self.listen) # check once per second
+        # Every second, fire the callback function
+        self.create_timer(1,self.listen)
 
     def listen(self):
         if self.listening:
             return
+        # If the node is not already listening, start listening (for future callbacks as well)
         else:
             self.listening = True
-        ##################################
-        # TODO (not required for Assignment 3) Change the audio_path to a parameter
-        ##################################
+        # Build the path for the audio file, to be placed in the share/ directory
         audio_path = get_package_share_directory('aisd_hearing')
+        # Point to the subdirectory share/recordings
         audio_path =  audio_path + "/recordings"
+        # If an audio device is specified in the arg, use it; if not, use one named "default"
         device = find_device(sys.argv)
+        # Record 48000 samples per second
         rate = 48000
+        # Continuously save audio files until the process is killed
         while 1:
+            # Build the audio file name using the current timestamp
             current_time = str(self.get_clock().now().nanoseconds)
             audio_file = "{}/{}.wav".format(audio_path, current_time)
-
             try:
+                # Save the audio file to the built path
                 record_to_file(audio_file, rate=rate, device=device)
             except:
                 print("Error recording audio. Check your audio device index.")
                 sys.exit(1)
-        
+
+            # The data type published is a String consisting of the audio filename
             msg = String()
             msg.data = audio_file
             self.publisher_.publish(msg)
 
-##############################
-# There are 6 methods needed from unr_deepspeech_client.py
-# Your task here is to figure out which methods those are, and paste them
-# here in place of this comment
-# You are not required to make those methods part of the
-# RecordingPublsher class definition, but that would be better programming style.
-##############################
 def record_to_file(path, rate, device):
     "Records from the microphone and outputs the resulting data to 'path'"
     sample_width, data = record(rate, device)
@@ -171,9 +175,9 @@ def find_device(args):
     p = pyaudio.PyAudio()
     info = p.get_host_api_info_by_index(0)
     numdevices = info.get('deviceCount')
-    
+
     device = -1
-    
+
     if len(args) > 1 and args[1] != "--ros-args":
         if args[1] == "-1":
             print("\nListing audio devices and exiting: ")
@@ -190,7 +194,7 @@ def find_device(args):
                 print("Invalid audio device id.")
                 print("usage: ros2 run aisd_hearing recording_publisher [audio_device_index]")
                 sys.exit(1)
-    elif len(args) == 1 or (len(args) > 1 and args[1] == "--ros-args"): # search for default device        
+    elif len(args) == 1 or (len(args) > 1 and args[1] == "--ros-args"): # search for default device
         for i in range(0, numdevices):
              if (p.get_device_info_by_host_api_device_index(0, i).get('maxInputChannels')) > 0:
                  if p.get_device_info_by_host_api_device_index(0, i).get('name') == 'default':
@@ -208,15 +212,17 @@ def find_device(args):
         sys.exit(1)
 
     return device
-        
+
 def main(args=None):
-   ############################
-   # Place the standard code for a publisher here
-   ############################
+   # Start the ROS2 communication channel for this process
    rclpy.init(args=args)
+   # Create the node
    recording_publisher = RecordingPublisher()
+   # Spin the node on the communication process
    rclpy.spin(recording_publisher)
+   # After the node is done spinning, free up its memory
    recording_publisher.destroy_node()
+   # Shut down the ROS2 communication channel for this process
    rclpy.shutdown()
 
 if __name__ == "__main__":
