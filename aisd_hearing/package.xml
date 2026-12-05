@@ -5,7 +5,7 @@
   <version>0.0.0</version>
   <description>ROS2 Python package for hearing in CST8504 Assignment 3</description>
   <maintainer email="alsa0280@algonquinlive.com">Hadi Al-Sayed Ali</maintainer>
-  <license> </license>
+  <license>(empty)</license>
   
   <depend>rclpy</depend>
   <depend>std_msgs</depend>
